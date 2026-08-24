@@ -180,17 +180,21 @@ export interface FetchTasksResult {
 
 export async function fetchCalendarEvents(): Promise<FetchCalendarResult> {
   try {
-    const res = await fetch('/api/calendar');
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const localDate = `${y}-${m}-${d}`;
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Tokyo';
+
+    const url = `/api/calendar?date=${localDate}&timeZone=${encodeURIComponent(timeZone)}&_t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`Calendar fetch failed: ${res.statusText}`);
     }
     const data = await res.json();
-    if (data.authenticated && Array.isArray(data.events) && data.events.length > 0) {
+    if (data.authenticated && Array.isArray(data.events)) {
       return { authenticated: true, events: data.events, user: data.user };
-    }
-    if (data.authenticated && Array.isArray(data.events) && data.events.length === 0) {
-      // ログイン済みだが今日の予定が0件の場合
-      return { authenticated: true, events: [], user: data.user };
     }
     // 未認証の場合はモックデータをフォールバックとして返す
     return { authenticated: false, events: generateMockEvents() };
@@ -202,16 +206,13 @@ export async function fetchCalendarEvents(): Promise<FetchCalendarResult> {
 
 export async function fetchTasks(): Promise<FetchTasksResult> {
   try {
-    const res = await fetch('/api/tasks');
+    const res = await fetch(`/api/tasks?_t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`Tasks fetch failed: ${res.statusText}`);
     }
     const data = await res.json();
-    if (data.authenticated && Array.isArray(data.tasks) && data.tasks.length > 0) {
+    if (data.authenticated && Array.isArray(data.tasks)) {
       return { authenticated: true, tasks: data.tasks, user: data.user };
-    }
-    if (data.authenticated && Array.isArray(data.tasks) && data.tasks.length === 0) {
-      return { authenticated: true, tasks: [], user: data.user };
     }
     return { authenticated: false, tasks: initialTasks };
   } catch (err) {
