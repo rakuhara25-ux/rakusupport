@@ -14,7 +14,9 @@ export function ScheduleTimeline({ events, currentTime, isGoogleSynced = false }
   const currentMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
 
   const parseTimeToMinutes = (timeStr: string) => {
+    if (!timeStr || timeStr === '終日') return 0;
     const [h, m] = timeStr.split(':').map(Number);
+    if (isNaN(h) || isNaN(m)) return 0;
     return h * 60 + m;
   };
 
@@ -72,12 +74,13 @@ export function ScheduleTimeline({ events, currentTime, isGoogleSynced = false }
       {/* スケジュールリスト */}
       <div className="space-y-2.5 overflow-y-auto pr-1 custom-scrollbar flex-1">
         {events.map((evt, idx) => {
+          const isAllDay = evt.isAllDay || evt.startTime === '終日';
           const startMin = parseTimeToMinutes(evt.startTime);
           const endMin = parseTimeToMinutes(evt.endTime);
 
-          const isPast = currentMinutes >= endMin;
-          const isOngoing = currentMinutes >= startMin && currentMinutes < endMin;
-          const isUpcoming = currentMinutes < startMin;
+          const isPast = !isAllDay && currentMinutes >= endMin;
+          const isOngoing = isAllDay || (currentMinutes >= startMin && currentMinutes < endMin);
+          const isUpcoming = !isAllDay && currentMinutes < startMin;
 
           const badge = getCategoryBadge(evt.category);
 
@@ -101,12 +104,20 @@ export function ScheduleTimeline({ events, currentTime, isGoogleSynced = false }
               <div className="flex items-center space-x-3 min-w-0 pl-1">
                 {/* 時間表示 */}
                 <div className="text-left w-20 flex-shrink-0">
-                  <div className={`font-mono text-xs font-bold ${isOngoing ? 'text-indigo-300' : 'text-zinc-300'}`}>
-                    {evt.startTime}
-                  </div>
-                  <div className="font-mono text-[10px] text-zinc-500">
-                    〜 {evt.endTime}
-                  </div>
+                  {isAllDay ? (
+                    <div className="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold font-mono">
+                      終日
+                    </div>
+                  ) : (
+                    <>
+                      <div className={`font-mono text-xs font-bold ${isOngoing ? 'text-indigo-300' : 'text-zinc-300'}`}>
+                        {evt.startTime}
+                      </div>
+                      <div className="font-mono text-[10px] text-zinc-500">
+                        〜 {evt.endTime}
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* ディバイダー */}

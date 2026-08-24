@@ -120,7 +120,7 @@ export function SettingsModal({
             </label>
             <div className="grid grid-cols-2 gap-2">
               <select
-                value={['Tokyo', 'Osaka', 'Yokohama', 'Nagoya', 'Sapporo', 'Fukuoka', 'Kyoto', 'Sendai', 'Okinawa'].includes(localSettings.weatherCity) ? localSettings.weatherCity : 'custom'}
+                value={['Ishikawa', 'Tokyo', 'Osaka', 'Yokohama', 'Nagoya', 'Sapporo', 'Fukuoka', 'Kyoto', 'Sendai', 'Okinawa'].includes(localSettings.weatherCity) ? localSettings.weatherCity : 'custom'}
                 onChange={(e) => {
                   if (e.target.value !== 'custom') {
                     setLocalSettings({ ...localSettings, weatherCity: e.target.value });
@@ -128,6 +128,7 @@ export function SettingsModal({
                 }}
                 className="bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
               >
+                <option value="Ishikawa">石川 / 金沢 (Ishikawa)</option>
                 <option value="Tokyo">東京 (Tokyo)</option>
                 <option value="Yokohama">横浜 (Yokohama)</option>
                 <option value="Osaka">大阪 (Osaka)</option>

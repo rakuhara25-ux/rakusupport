@@ -50,32 +50,61 @@ export async function GET() {
       );
     }
 
-    const tasksUrl = new URL('https://tasks.googleapis.com/tasks/v1/lists/@default/tasks');
-    tasksUrl.searchParams.set('showCompleted', 'true');
-    tasksUrl.searchParams.set('showHidden', 'false');
-    tasksUrl.searchParams.set('maxResults', '30');
-
-    const res = await fetch(tasksUrl.toString(), {
+    // 1. 全タスクリストの取得
+    const listsRes = await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists', {
       headers: {
         Authorization: `Bearer ${session.accessToken}`,
       },
       cache: 'no-store',
     });
 
-    if (!res.ok) {
-      const errText = await res.text();
-      console.error('Google Tasks API Error:', res.status, errText);
+    if (!listsRes.ok) {
+      const errText = await listsRes.text();
+      console.error('[Google Tasks] Tasklists API Error:', listsRes.status, errText);
       return NextResponse.json(
-        { authenticated: true, error: `Google API Error: ${res.statusText}`, tasks: [] },
-        { status: res.status }
+        { authenticated: true, error: `Google Tasks API Error (${listsRes.status}): ${errText}`, tasks: [] },
+        { status: listsRes.status }
       );
     }
 
-    const data = await res.json();
-    const rawItems = data.items || [];
+    const listsData = await listsRes.json();
+    const taskLists = listsData.items || [{ id: '@default', title: 'Default' }];
+
+    // 2. 各タスクリストからタスクを並行取得
+    const allTasksArrays = await Promise.all(
+      taskLists.map(async (list: any) => {
+        try {
+          const tasksUrl = new URL(`https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(list.id)}/tasks`);
+          tasksUrl.searchParams.set('showCompleted', 'true');
+          tasksUrl.searchParams.set('showHidden', 'true');
+          tasksUrl.searchParams.set('maxResults', '100');
+
+          const res = await fetch(tasksUrl.toString(), {
+            headers: {
+              Authorization: `Bearer ${session.accessToken}`,
+            },
+            cache: 'no-store',
+          });
+
+          if (!res.ok) {
+            console.warn(`[Google Tasks] List ${list.id} fetch failed:`, res.status);
+            return [];
+          }
+
+          const data = await res.json();
+          return (data.items || []).map((item: any) => ({ ...item, listTitle: list.title }));
+        } catch (e) {
+          console.error(`[Google Tasks] List ${list.id} error:`, e);
+          return [];
+        }
+      })
+    );
+
+    const rawItems = allTasksArrays.flat();
+    console.log(`[Google Tasks] Fetched ${rawItems.length} total tasks across ${taskLists.length} lists`);
 
     const formattedTasks: TaskItem[] = rawItems
-      .filter((item: any) => item.title && item.title.trim() !== '')
+      .filter((item: any) => item.title && item.title.trim() !== '' && !item.deleted)
       .map((item: any) => {
         const title = item.title;
         const notes = item.notes || '';
@@ -100,7 +129,7 @@ export async function GET() {
       tasks: formattedTasks,
     });
   } catch (error) {
-    console.error('Tasks route error:', error);
+    console.error('[Google Tasks] Internal Server Error:', error);
     return NextResponse.json(
       { authenticated: false, error: 'Internal Server Error', tasks: [] },
       { status: 500 }

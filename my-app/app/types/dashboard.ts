@@ -1,4 +1,10 @@
-export type WeatherCondition = 'sunny' | 'partly-cloudy' | 'cloudy' | 'rain' | 'thunder' | 'snow';
+export interface DailyForecast {
+  condition: WeatherCondition;
+  tempMin: number;
+  tempMax: number;
+  precipitation: number; // 降水確率 %
+  description: string;
+}
 
 export interface WeatherData {
   city: string;
@@ -13,6 +19,7 @@ export interface WeatherData {
   description: string;
   iconName: string;
   updatedAt: string;
+  tomorrow?: DailyForecast;
 }
 
 export type EventCategory = 'work' | 'meeting' | 'focus' | 'personal' | 'health';
@@ -20,12 +27,13 @@ export type EventCategory = 'work' | 'meeting' | 'focus' | 'personal' | 'health'
 export interface CalendarEvent {
   id: string;
   title: string;
-  startTime: string; // ISO or "HH:mm"
-  endTime: string;   // ISO or "HH:mm"
+  startTime: string; // ISO or "HH:mm" or "終日"
+  endTime: string;   // ISO or "HH:mm" or "終日"
   category: EventCategory;
   location?: string;
   meetUrl?: string;
   isImportant?: boolean;
+  isAllDay?: boolean;
 }
 
 export type TaskPriority = 'high' | 'medium' | 'low';

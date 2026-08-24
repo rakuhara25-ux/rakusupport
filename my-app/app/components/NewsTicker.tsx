@@ -100,9 +100,20 @@ export function NewsTicker({ news, lastSynced }: NewsTickerProps) {
           <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium border flex-shrink-0 ${getCategoryBadge(currentNews.category)}`}>
             {currentNews.category}
           </span>
-          <span className="text-xs text-zinc-200 truncate font-medium hover:text-white transition-colors cursor-pointer">
-            {currentNews.title}
-          </span>
+          {currentNews.url ? (
+            <a
+              href={currentNews.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-zinc-200 truncate font-medium hover:text-indigo-300 hover:underline transition-colors cursor-pointer"
+            >
+              {currentNews.title}
+            </a>
+          ) : (
+            <span className="text-xs text-zinc-200 truncate font-medium hover:text-white transition-colors cursor-pointer">
+              {currentNews.title}
+            </span>
+          )}
           <span className="text-[10px] text-zinc-500 flex-shrink-0 font-mono hidden md:inline">
             {currentNews.source} • {currentNews.timeAgo}
           </span>

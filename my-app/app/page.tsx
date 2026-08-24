@@ -18,6 +18,7 @@ import {
   fetchWeather,
   fetchCalendarEvents,
   fetchTasks,
+  fetchNews,
 } from './lib/mock-data';
 import {
   WeatherData,
@@ -85,33 +86,77 @@ export default function PersonalDashboardPage() {
     }
   }, []);
 
-  // 初期ロード & 1秒ごとのクロックタイマー & 天気・データ定期取得
+  // ニュースデータ取得関数
+  const loadNews = useCallback(async () => {
+    try {
+      const newsData = await fetchNews();
+      setNews(newsData);
+    } catch (e) {
+      console.error('News load error:', e);
+    }
+  }, []);
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // 手動一括更新ハンドラー
+  const handleManualRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        loadCalendarAndTasks(),
+        loadWeather(settings.weatherCity),
+        loadNews(),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [loadCalendarAndTasks, loadWeather, loadNews, settings.weatherCity]);
+
+  // 初期ロード & 1秒ごとのクロックタイマー & 各種データ定期取得 & タブ復帰時再取得
   useEffect(() => {
     // 初回ロード
     loadWeather(settings.weatherCity);
     loadCalendarAndTasks();
+    loadNews();
 
     // 1秒ごとの時計更新
     const clockTimer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
 
-    // 5分ごとのカレンダー・タスク再取得
+    // 2分ごとのカレンダー・タスク再取得（より高頻度・リアルタイムに短縮）
     const dataTimer = setInterval(() => {
       loadCalendarAndTasks();
-    }, 5 * 60 * 1000);
+    }, 2 * 60 * 1000);
 
     // 10分ごとの天気再取得
     const weatherTimer = setInterval(() => {
       loadWeather(settings.weatherCity);
     }, 10 * 60 * 1000);
 
+    // 15分ごとのニュース再取得
+    const newsTimer = setInterval(() => {
+      loadNews();
+    }, 15 * 60 * 1000);
+
+    // 画面に復帰した時（スマホや別タブでタスク編集後に戻った時）に即時同期
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadCalendarAndTasks();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleVisibilityChange);
+
     return () => {
       clearInterval(clockTimer);
       clearInterval(dataTimer);
       clearInterval(weatherTimer);
+      clearInterval(newsTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleVisibilityChange);
     };
-  }, [settings.weatherCity, loadWeather, loadCalendarAndTasks, isGoogleAuthenticated]);
+  }, [settings.weatherCity, loadWeather, loadCalendarAndTasks, loadNews, isGoogleAuthenticated]);
 
   // タスクの完了切り替え
   const handleToggleTask = (taskId: string) => {
@@ -174,11 +219,13 @@ export default function PersonalDashboardPage() {
           targetMinute={settings.limitTargetMinute}
           isGoogleAuthenticated={isGoogleAuthenticated}
           googleUser={session?.user}
+          onRefresh={handleManualRefresh}
+          isRefreshing={isRefreshing}
         />
 
         {/* 2 & 3. メインコンテンツエリア (2カラム構成) */}
         <div className="grid grid-cols-12 gap-3 flex-1 min-h-0 overflow-hidden">
-          {/* 左カラム: スケジュール & カウントダウン (5 cols) */}
+          {/* 左カラム: タイマー & 拡張タスク (5 cols) */}
           <div className="col-span-12 lg:col-span-5 flex flex-col gap-3 h-full min-h-0 overflow-hidden">
             {/* 上部: 本日の活動リミット大型タイマー */}
             <div className="flex-shrink-0">
@@ -190,7 +237,21 @@ export default function PersonalDashboardPage() {
               />
             </div>
 
-            {/* 中部: 次の予定カード（Googleカレンダー同期と連動） */}
+            {/* 下部: タスク & 進捗 (拡張されたToDo領域) */}
+            <div className="flex-1 min-h-0">
+              <TasksSection
+                tasks={tasks}
+                onToggleTask={handleToggleTask}
+                onAddTask={handleAddTask}
+                onDeleteTask={handleDeleteTask}
+                isGoogleSynced={isGoogleAuthenticated && isDataSyncedWithGoogle}
+              />
+            </div>
+          </div>
+
+          {/* 右カラム: 本日の予定/次の予定 ＋ 今日のタイムライン (7 cols) */}
+          <div className="col-span-12 lg:col-span-7 flex flex-col gap-3 h-full min-h-0 overflow-hidden">
+            {/* 上部: 本日の予定 / 次の予定カード */}
             <div className="flex-shrink-0">
               <NextEventCard
                 events={events}
@@ -198,7 +259,7 @@ export default function PersonalDashboardPage() {
               />
             </div>
 
-            {/* 下部: タイムライン (Googleカレンダー同期) */}
+            {/* 下部: 今日のタイムライン */}
             <div className="flex-1 min-h-0">
               <ScheduleTimeline
                 events={events}
@@ -206,17 +267,6 @@ export default function PersonalDashboardPage() {
                 isGoogleSynced={isGoogleAuthenticated && isDataSyncedWithGoogle}
               />
             </div>
-          </div>
-
-          {/* 右カラム: タスク & 進捗 (7 cols) */}
-          <div className="col-span-12 lg:col-span-7 h-full min-h-0 overflow-hidden">
-            <TasksSection
-              tasks={tasks}
-              onToggleTask={handleToggleTask}
-              onAddTask={handleAddTask}
-              onDeleteTask={handleDeleteTask}
-              isGoogleSynced={isGoogleAuthenticated && isDataSyncedWithGoogle}
-            />
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Calendar, Video, MapPin, Clock, ArrowUpRight, Flame, BellRing } from 'lucide-react';
 import { CalendarEvent } from '../types/dashboard';
 
@@ -10,6 +10,12 @@ interface NextEventCardProps {
 }
 
 export function NextEventCard({ events, currentTime }: NextEventCardProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // 直近のイベントと残り時間を特定
   const eventStatus = useMemo(() => {
     if (!events || events.length === 0) {
@@ -22,7 +28,9 @@ export function NextEventCard({ events, currentTime }: NextEventCardProps) {
 
     // イベントの時間（HH:mm）を秒に変換
     const parseTimeToSeconds = (timeStr: string) => {
+      if (!timeStr || timeStr === '終日') return -1;
       const [h, m] = timeStr.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return -1;
       return (h * 60 + m) * 60;
     };
 
@@ -32,8 +40,11 @@ export function NextEventCard({ events, currentTime }: NextEventCardProps) {
     let minUpcomingDiff = Infinity;
 
     for (const evt of events) {
+      if (evt.isAllDay || evt.startTime === '終日') continue;
+
       const startSec = parseTimeToSeconds(evt.startTime);
       const endSec = parseTimeToSeconds(evt.endTime);
+      if (startSec < 0 || endSec < 0) continue;
 
       if (currentTotalSec >= startSec && currentTotalSec < endSec) {
         activeEvent = evt;
@@ -89,7 +100,7 @@ export function NextEventCard({ events, currentTime }: NextEventCardProps) {
     return {
       type: 'completed' as const,
       event: events[0],
-      timeString: '本日の予定は完了しました',
+      timeString: '今日の予定は完了しました',
       totalSec: 0,
     };
   }, [events, currentTime]);
@@ -106,33 +117,31 @@ export function NextEventCard({ events, currentTime }: NextEventCardProps) {
   const isUrgent = type === 'upcoming' && 'isUrgent' in eventStatus && eventStatus.isUrgent;
 
   return (
-    <div className={`glass-panel rounded-2xl p-4 border transition-all relative overflow-hidden ${
-      type === 'active' 
-        ? 'border-emerald-500/40 bg-emerald-950/10' 
-        : isUrgent 
-        ? 'border-amber-500/40 bg-amber-950/10' 
-        : 'border-white/[0.08]'
-    }`}>
+    <div className={`glass-panel rounded-2xl p-4 border transition-all relative overflow-hidden ${type === 'active'
+        ? 'border-emerald-500/40 bg-emerald-950/10'
+        : isUrgent
+          ? 'border-amber-500/40 bg-amber-950/10'
+          : 'border-white/[0.08]'
+      }`}>
       {/* 状態ラベル & カウントダウン */}
       <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2" suppressHydrationWarning>
           {type === 'active' ? (
-            <span className="flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <span className="flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" suppressHydrationWarning>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-              <span>進行中 (残り {timeString})</span>
+              <span suppressHydrationWarning>進行中 {mounted ? `(残り ${timeString})` : ''}</span>
             </span>
           ) : type === 'upcoming' ? (
-            <span className={`flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-              isUrgent
+            <span className={`flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${isUrgent
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
                 : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
-            }`}>
+              }`} suppressHydrationWarning>
               <Clock className="w-3 h-3" />
-              <span>次の予定まで あと {timeString}</span>
+              <span suppressHydrationWarning>次の予定まで {mounted ? `あと ${timeString}` : '計算中...'}</span>
             </span>
           ) : (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-400">
-              本日の予定終了
+              今日の予定終了
             </span>
           )}
 

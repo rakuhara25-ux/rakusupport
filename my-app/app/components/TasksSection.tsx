@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  CheckCircle2, 
-  Circle, 
-  ListTodo, 
-  Plus, 
-  Flame, 
-  Tag, 
-  Sparkles, 
+import {
+  CheckCircle2,
+  Circle,
+  ListTodo,
+  Flame,
+  Tag,
+  Sparkles,
   Trash2,
   Check
 } from 'lucide-react';
@@ -17,7 +16,7 @@ import { TaskItem, TaskCategory, TaskPriority } from '../types/dashboard';
 interface TasksSectionProps {
   tasks: TaskItem[];
   onToggleTask: (taskId: string) => void;
-  onAddTask: (title: string, category: TaskCategory, priority: TaskPriority) => void;
+  onAddTask?: (title: string, category: TaskCategory, priority: TaskPriority) => void;
   onDeleteTask: (taskId: string) => void;
   isGoogleSynced?: boolean;
 }
@@ -29,12 +28,7 @@ export function TasksSection({
   onDeleteTask,
   isGoogleSynced = false,
 }: TasksSectionProps) {
-
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<TaskCategory>('Work');
-  const [newPriority, setNewPriority] = useState<TaskPriority>('medium');
-  const [isAdding, setIsAdding] = useState(false);
 
   // 進捗率計算
   const totalTasks = tasks.length;
@@ -47,14 +41,6 @@ export function TasksSection({
     if (filter === 'completed') return t.completed;
     return true;
   });
-
-  const handleCreateTask = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
-    onAddTask(newTaskTitle.trim(), newCategory, newPriority);
-    setNewTaskTitle('');
-    setIsAdding(false);
-  };
 
   const getPriorityStyle = (priority: TaskPriority) => {
     switch (priority) {
@@ -106,7 +92,7 @@ export function TasksSection({
           </div>
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              本日のタスク
+              タスク
             </h3>
             <span className={`text-[11px] ${isGoogleSynced ? 'text-emerald-400 font-mono' : 'text-zinc-500'}`}>
               {isGoogleSynced ? '● Google Tasks 同期中' : 'Google Tasks (プレビュー)'}
@@ -119,31 +105,28 @@ export function TasksSection({
         <div className="flex items-center space-x-1 bg-black/40 p-1 rounded-xl border border-white/5">
           <button
             onClick={() => setFilter('all')}
-            className={`px-2.5 py-1 text-xs rounded-lg transition-all ${
-              filter === 'all'
+            className={`px-2.5 py-1 text-xs rounded-lg transition-all ${filter === 'all'
                 ? 'bg-zinc-800 text-white font-medium shadow'
                 : 'text-zinc-400 hover:text-white'
-            }`}
+              }`}
           >
             すべて ({totalTasks})
           </button>
           <button
             onClick={() => setFilter('pending')}
-            className={`px-2.5 py-1 text-xs rounded-lg transition-all ${
-              filter === 'pending'
+            className={`px-2.5 py-1 text-xs rounded-lg transition-all ${filter === 'pending'
                 ? 'bg-zinc-800 text-white font-medium shadow'
                 : 'text-zinc-400 hover:text-white'
-            }`}
+              }`}
           >
             未完了 ({totalTasks - completedTasks})
           </button>
           <button
             onClick={() => setFilter('completed')}
-            className={`px-2.5 py-1 text-xs rounded-lg transition-all ${
-              filter === 'completed'
+            className={`px-2.5 py-1 text-xs rounded-lg transition-all ${filter === 'completed'
                 ? 'bg-zinc-800 text-white font-medium shadow'
                 : 'text-zinc-400 hover:text-white'
-            }`}
+              }`}
           >
             完了 ({completedTasks})
           </button>
@@ -187,21 +170,19 @@ export function TasksSection({
               <div
                 key={task.id}
                 onClick={() => onToggleTask(task.id)}
-                className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all duration-200 ${
-                  task.completed
+                className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all duration-200 ${task.completed
                     ? 'bg-zinc-900/20 border border-white/[0.03] opacity-60 hover:opacity-80'
                     : 'bg-zinc-900/60 border border-white/[0.06] hover:border-white/20 hover:bg-zinc-900/90 shadow-sm'
-                }`}
+                  }`}
               >
                 {/* チェックボックス & タイトル */}
                 <div className="flex items-center space-x-3 min-w-0 flex-1">
                   <button
                     type="button"
-                    className={`p-1 rounded-lg transition-colors flex-shrink-0 ${
-                      task.completed
+                    className={`p-1 rounded-lg transition-colors flex-shrink-0 ${task.completed
                         ? 'text-emerald-400'
                         : 'text-zinc-500 group-hover:text-zinc-300'
-                    }`}
+                      }`}
                   >
                     {task.completed ? (
                       <CheckCircle2 className="w-5 h-5 fill-emerald-500/20" />
@@ -212,11 +193,10 @@ export function TasksSection({
 
                   <div className="min-w-0 flex-1">
                     <p
-                      className={`text-xs sm:text-sm font-medium transition-all truncate ${
-                        task.completed
+                      className={`text-xs sm:text-sm font-medium transition-all truncate ${task.completed
                           ? 'line-through text-zinc-500'
                           : 'text-zinc-200 group-hover:text-white'
-                      }`}
+                        }`}
                     >
                       {task.title}
                     </p>
@@ -243,6 +223,7 @@ export function TasksSection({
                       onDeleteTask(task.id);
                     }}
                     className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-red-400 rounded transition-opacity"
+                    title="タスクを削除"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -250,70 +231,6 @@ export function TasksSection({
               </div>
             );
           })
-        )}
-      </div>
-
-      {/* タスククイック追加フォーム */}
-      <div className="pt-3 mt-2 border-t border-white/[0.06]">
-        {isAdding ? (
-          <form onSubmit={handleCreateTask} className="space-y-2 bg-zinc-950/80 p-2.5 rounded-xl border border-white/10">
-            <input
-              type="text"
-              value={newTaskTitle}
-              onChange={(e) => setNewTaskTitle(e.target.value)}
-              placeholder="新しいタスクを入力..."
-              autoFocus
-              className="w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none px-1"
-            />
-            <div className="flex items-center justify-between pt-1 border-t border-white/5">
-              <div className="flex items-center space-x-1.5 text-[11px]">
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value as TaskCategory)}
-                  className="bg-zinc-900 text-zinc-300 text-[10px] px-2 py-0.5 rounded border border-white/10 focus:outline-none"
-                >
-                  <option value="Work">Work</option>
-                  <option value="Dev">Dev</option>
-                  <option value="Design">Design</option>
-                  <option value="Habit">Habit</option>
-                  <option value="Personal">Personal</option>
-                </select>
-                <select
-                  value={newPriority}
-                  onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
-                  className="bg-zinc-900 text-zinc-300 text-[10px] px-2 py-0.5 rounded border border-white/10 focus:outline-none"
-                >
-                  <option value="high">高優先</option>
-                  <option value="medium">中優先</option>
-                  <option value="low">低優先</option>
-                </select>
-              </div>
-
-              <div className="flex items-center space-x-1.5">
-                <button
-                  type="button"
-                  onClick={() => setIsAdding(false)}
-                  className="px-2 py-0.5 text-[11px] text-zinc-400 hover:text-white rounded"
-                >
-                  キャンセル
-                </button>
-                <button
-                  type="submit"
-                  className="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded shadow"
-                >
-                  追加
-                </button>
-              </div>
-            </div>
-          </form>
-        ) : (
-          <button
-            onClick={() => setIsAdding(true)}
-            className="w-full flex items-center justify-center space-x-2 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 border border-white/5 transition-all text-xs font-medium"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>クイックタスクを追加</span>
-          </button>
         )}
       </div>
     </div>

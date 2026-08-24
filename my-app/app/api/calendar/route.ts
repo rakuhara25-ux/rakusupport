@@ -21,9 +21,9 @@ function categorizeEvent(summary = '', description = '', location = ''): EventCa
   return 'work';
 }
 
-function formatTimeString(isoString?: string, defaultTime = '00:00'): string {
-  if (!isoString) return defaultTime;
-  const d = new Date(isoString);
+function formatTimeString(dateTimeString?: string, defaultTime = '00:00'): string {
+  if (!dateTimeString) return defaultTime;
+  const d = new Date(dateTimeString);
   if (isNaN(d.getTime())) return defaultTime;
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
@@ -35,7 +35,7 @@ export async function GET() {
     if (!session || !session.accessToken) {
       return NextResponse.json(
         { authenticated: false, message: 'Google未連携', events: [] },
-        { status: 200 } // 200で返しフロントで扱いやすくする
+        { status: 200 }
       );
     }
 
@@ -44,12 +44,13 @@ export async function GET() {
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
     const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
-    const timeMin = startOfDay.toISOString();
-    const timeMax = endOfDay.toISOString();
+    // 終日予定や跨ぎ予定を確実に拾うため、前日の始まりから翌日の終わりまで広めに検索
+    const fetchMin = new Date(startOfDay.getTime() - 24 * 60 * 60 * 1000).toISOString();
+    const fetchMax = new Date(endOfDay.getTime() + 24 * 60 * 60 * 1000).toISOString();
 
     const calendarUrl = new URL('https://www.googleapis.com/calendar/v3/calendars/primary/events');
-    calendarUrl.searchParams.set('timeMin', timeMin);
-    calendarUrl.searchParams.set('timeMax', timeMax);
+    calendarUrl.searchParams.set('timeMin', fetchMin);
+    calendarUrl.searchParams.set('timeMax', fetchMax);
     calendarUrl.searchParams.set('singleEvents', 'true');
     calendarUrl.searchParams.set('orderBy', 'startTime');
 
@@ -72,24 +73,72 @@ export async function GET() {
     const data = await res.json();
     const rawItems = data.items || [];
 
-    const formattedEvents: CalendarEvent[] = rawItems.map((item: any) => {
-      const startTime = formatTimeString(item.start?.dateTime || item.start?.date, '09:00');
-      const endTime = formatTimeString(item.end?.dateTime || item.end?.date, '10:00');
+    // 今日の日付文字列（YYYY-MM-DD）
+    const yearStr = now.getFullYear();
+    const monthStr = String(now.getMonth() + 1).padStart(2, '0');
+    const dayStr = String(now.getDate()).padStart(2, '0');
+    const todayDateStr = `${yearStr}-${monthStr}-${dayStr}`;
+
+    const formattedEvents: CalendarEvent[] = [];
+
+    for (const item of rawItems) {
+      if (item.status === 'cancelled') continue;
+
       const summary = item.summary || '（タイトルなし）';
       const category = categorizeEvent(summary, item.description, item.location);
       const isImportant = summary.includes('重要') || summary.includes('必須') || summary.includes('締切');
       const meetUrl = item.hangoutLink || item.conferenceData?.entryPoints?.[0]?.uri || undefined;
 
-      return {
-        id: item.id || `evt-${Math.random()}`,
-        title: summary,
-        startTime,
-        endTime,
-        category,
-        location: item.location || undefined,
-        meetUrl,
-        isImportant,
-      };
+      // 1. 終日予定 (start.date が存在し、start.dateTime がない場合)
+      if (item.start?.date && !item.start?.dateTime) {
+        const startDate = item.start.date; // e.g. "2026-08-24"
+        const endDate = item.end?.date || startDate; // e.g. "2026-08-25" (Googleカレンダーの終日終了日は翌日0時)
+
+        // 今日の日付が [startDate, endDate) の範囲内にあるか判定
+        if (todayDateStr >= startDate && todayDateStr < endDate) {
+          formattedEvents.push({
+            id: item.id || `evt-${Math.random()}`,
+            title: summary,
+            startTime: '終日',
+            endTime: '終日',
+            category,
+            location: item.location || undefined,
+            meetUrl,
+            isImportant,
+            isAllDay: true,
+          });
+        }
+      } 
+      // 2. 時間指定予定 (start.dateTime がある場合)
+      else if (item.start?.dateTime) {
+        const eventStart = new Date(item.start.dateTime);
+        const eventEnd = item.end?.dateTime ? new Date(item.end.dateTime) : new Date(eventStart.getTime() + 60 * 60 * 1000);
+
+        // イベントが今日の時間範囲（00:00〜23:59）と重複しているか判定
+        if (eventEnd.getTime() > startOfDay.getTime() && eventStart.getTime() < endOfDay.getTime()) {
+          const startTime = formatTimeString(item.start.dateTime, '09:00');
+          const endTime = formatTimeString(item.end?.dateTime, '10:00');
+
+          formattedEvents.push({
+            id: item.id || `evt-${Math.random()}`,
+            title: summary,
+            startTime,
+            endTime,
+            category,
+            location: item.location || undefined,
+            meetUrl,
+            isImportant,
+            isAllDay: false,
+          });
+        }
+      }
+    }
+
+    // 終日予定を先頭に、その後に開始時刻順で並び替え
+    formattedEvents.sort((a, b) => {
+      if (a.isAllDay && !b.isAllDay) return -1;
+      if (!a.isAllDay && b.isAllDay) return 1;
+      return a.startTime.localeCompare(b.startTime);
     });
 
     return NextResponse.json({

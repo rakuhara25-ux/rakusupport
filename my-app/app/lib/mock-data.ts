@@ -4,24 +4,31 @@ export const initialSettings: DashboardSettings = {
   limitTargetHour: 24, // 24:00 (midnight)
   limitTargetMinute: 0,
   userName: 'Raku',
-  weatherCity: 'Tokyo',
+  weatherCity: 'Ishikawa',
   autoRefreshIntervalSec: 60,
 };
 
 
 export const mockWeatherData: WeatherData = {
-  city: 'Tokyo, Shibuya',
+  city: '石川（金沢）',
   condition: 'partly-cloudy',
-  temp: 24,
-  feelsLike: 25,
-  tempMin: 19,
-  tempMax: 27,
-  precipitation: 15,
-  humidity: 58,
-  windSpeed: 3.2,
-  description: '過ごしやすい晴れ間',
+  temp: 25,
+  feelsLike: 26,
+  tempMin: 20,
+  tempMax: 29,
+  precipitation: 10,
+  humidity: 62,
+  windSpeed: 2.8,
+  description: '晴れ時々曇り',
   iconName: 'CloudSun',
   updatedAt: '17:30',
+  tomorrow: {
+    condition: 'sunny',
+    tempMin: 22,
+    tempMax: 31,
+    precipitation: 20,
+    description: '晴れ',
+  },
 };
 
 // 今日のスケジュール（現在時刻に合わせてリアルな時間帯を設定）
@@ -230,8 +237,18 @@ export async function fetchWeather(city = 'Tokyo'): Promise<WeatherData> {
 
 
 export async function fetchNews(): Promise<NewsItem[]> {
-  // RSS / NewsAPI 連携時はここでコール
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(mockNewsList), 100);
-  });
+  try {
+    const res = await fetch('/api/news', { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch news: ${res.statusText}`);
+    }
+    const data = await res.json();
+    if (data.news && data.news.length > 0) {
+      return data.news;
+    }
+    return mockNewsList;
+  } catch (err) {
+    console.warn('Using fallback mock news data:', err);
+    return mockNewsList;
+  }
 }

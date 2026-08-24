@@ -15,7 +15,8 @@ import {
   Sliders, 
   Sparkles,
   Wifi,
-  Clock
+  Clock,
+  RefreshCw
 } from 'lucide-react';
 import { WeatherData } from '../types/dashboard';
 
@@ -29,6 +30,8 @@ interface HeaderProps {
   targetMinute: number;
   isGoogleAuthenticated?: boolean;
   googleUser?: { name?: string | null; email?: string | null; image?: string | null };
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 export function Header({
@@ -39,6 +42,8 @@ export function Header({
   targetMinute,
   isGoogleAuthenticated = false,
   googleUser,
+  onRefresh,
+  isRefreshing = false,
 }: HeaderProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -104,9 +109,10 @@ export function Header({
 
   return (
     <header className="w-full flex items-center justify-between px-6 py-3.5 glass-panel rounded-2xl border border-white/[0.08] shadow-2xl">
-      {/* 左エリア: ロケーション & 天気 */}
-      <div className="flex items-center space-x-5">
-        <div className="flex items-center space-x-3 pr-4 border-r border-white/10">
+      {/* 左エリア: ロケーション & 今日の天気 & 明日の天気 */}
+      <div className="flex items-center space-x-4">
+        {/* 今日の天気 */}
+        <div className="flex items-center space-x-3">
           <div className="p-2 rounded-xl bg-white/[0.05] border border-white/10 shadow-inner">
             {getWeatherIcon(weather.condition)}
           </div>
@@ -115,7 +121,7 @@ export function Header({
               <span className="text-xl font-bold tracking-tight text-white font-mono">
                 {weather.temp}°
               </span>
-              <span className="text-xs font-medium text-zinc-400 bg-white/[0.06] px-2 py-0.5 rounded-md border border-white/5">
+              <span className="text-[11px] font-medium text-zinc-400 bg-white/[0.06] px-2 py-0.5 rounded-md border border-white/5">
                 {weather.description}
               </span>
             </div>
@@ -123,22 +129,41 @@ export function Header({
               <span className="text-zinc-300 font-medium">{weather.city}</span>
               <span className="text-zinc-600">•</span>
               <span className="text-zinc-500 font-mono text-[11px]">{weather.tempMin}° / {weather.tempMax}°</span>
+              <span className="text-zinc-600">•</span>
+              <span className="text-sky-400 font-mono text-[11px] flex items-center space-x-0.5">
+                <Droplets className="w-2.5 h-2.5 inline mr-0.5" />
+                {weather.precipitation}%
+              </span>
             </div>
           </div>
         </div>
 
-        {/* 降水確率 & 湿度 */}
-        <div className="hidden sm:flex items-center space-x-4 text-xs text-zinc-400">
-          <div className="flex items-center space-x-1.5 bg-white/[0.03] px-2.5 py-1 rounded-lg border border-white/5">
-            <Droplets className="w-3.5 h-3.5 text-sky-400" />
-            <span className="text-zinc-300 font-mono font-medium">{weather.precipitation}%</span>
-            <span className="text-[10px] text-zinc-500">降水</span>
+        {/* 明日の天気予報 */}
+        {weather.tomorrow && (
+          <div className="hidden md:flex items-center space-x-2.5 pl-3.5 border-l border-white/10">
+            <div className="p-1.5 rounded-lg bg-white/[0.03] border border-white/5">
+              {getWeatherIcon(weather.tomorrow.condition)}
+            </div>
+            <div>
+              <div className="flex items-center space-x-1.5">
+                <span className="text-[10px] font-bold font-mono px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25">
+                  明日
+                </span>
+                <span className="text-xs font-semibold text-zinc-200">
+                  {weather.tomorrow.description}
+                </span>
+              </div>
+              <div className="text-[11px] text-zinc-400 font-mono flex items-center space-x-1.5 mt-0.5">
+                <span className="text-zinc-300">{weather.tomorrow.tempMin}° / {weather.tomorrow.tempMax}°</span>
+                <span className="text-zinc-600">•</span>
+                <span className="text-sky-400 flex items-center">
+                  <Droplets className="w-2.5 h-2.5 inline mr-0.5" />
+                  {weather.tomorrow.precipitation}%
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center space-x-1.5 bg-white/[0.03] px-2.5 py-1 rounded-lg border border-white/5">
-            <Wind className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-zinc-300 font-mono font-medium">{weather.windSpeed}m/s</span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* 右エリア: 日付 & リアルタイムデジタル時計 & Google連携 & アクション */}
@@ -224,6 +249,16 @@ export function Header({
 
         {/* コントロールボタン群 */}
         <div className="flex items-center space-x-2 pl-2 border-l border-white/10">
+          {onRefresh && (
+            <button
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              title="データを今すぐ手動更新"
+              className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition-all border border-white/5 active:scale-95 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-sky-400' : ''}`} />
+            </button>
+          )}
           <button
             onClick={onOpenSettings}
             title="ダッシュボード設定"
