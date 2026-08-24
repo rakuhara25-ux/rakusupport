@@ -1,3 +1,5 @@
+export type WeatherCondition = 'sunny' | 'partly-cloudy' | 'cloudy' | 'rain' | 'thunder' | 'snow';
+
 export interface DailyForecast {
   condition: WeatherCondition;
   tempMin: number;
