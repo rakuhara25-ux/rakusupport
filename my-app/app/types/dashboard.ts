@@ -48,6 +48,7 @@ export interface TaskItem {
   priority: TaskPriority;
   completed: boolean;
   dueTime?: string;
+  dueDate?: string;
 }
 
 export type NewsCategory = 'Tech' | 'Global' | 'AI' | 'Design' | 'Economy';

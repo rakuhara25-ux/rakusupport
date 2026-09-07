@@ -225,7 +225,7 @@ export default function PersonalDashboardPage() {
 
         {/* 2 & 3. メインコンテンツエリア (2カラム構成) */}
         <div className="grid grid-cols-12 gap-3 flex-1 min-h-0 overflow-hidden">
-          {/* 左カラム: タイマー & 拡張タスク (5 cols) */}
+          {/* 左カラム: タイマー & 今日のタイムライン (5 cols) */}
           <div className="col-span-12 lg:col-span-5 flex flex-col gap-3 h-full min-h-0 overflow-hidden">
             {/* 上部: 本日の活動リミット大型タイマー */}
             <div className="flex-shrink-0">
@@ -237,19 +237,17 @@ export default function PersonalDashboardPage() {
               />
             </div>
 
-            {/* 下部: タスク & 進捗 (拡張されたToDo領域) */}
+            {/* 下部: 今日のタイムライン */}
             <div className="flex-1 min-h-0">
-              <TasksSection
-                tasks={tasks}
-                onToggleTask={handleToggleTask}
-                onAddTask={handleAddTask}
-                onDeleteTask={handleDeleteTask}
+              <ScheduleTimeline
+                events={events}
+                currentTime={currentTime}
                 isGoogleSynced={isGoogleAuthenticated && isDataSyncedWithGoogle}
               />
             </div>
           </div>
 
-          {/* 右カラム: 本日の予定/次の予定 ＋ 今日のタイムライン (7 cols) */}
+          {/* 右カラム: 本日の予定/次の予定 ＋ タスク & 進捗 (7 cols) */}
           <div className="col-span-12 lg:col-span-7 flex flex-col gap-3 h-full min-h-0 overflow-hidden">
             {/* 上部: 本日の予定 / 次の予定カード */}
             <div className="flex-shrink-0">
@@ -259,11 +257,14 @@ export default function PersonalDashboardPage() {
               />
             </div>
 
-            {/* 下部: 今日のタイムライン */}
+            {/* 下部: タスク & 進捗 (拡張されたToDo領域) */}
             <div className="flex-1 min-h-0">
-              <ScheduleTimeline
-                events={events}
+              <TasksSection
+                tasks={tasks}
                 currentTime={currentTime}
+                onToggleTask={handleToggleTask}
+                onAddTask={handleAddTask}
+                onDeleteTask={handleDeleteTask}
                 isGoogleSynced={isGoogleAuthenticated && isDataSyncedWithGoogle}
               />
             </div>

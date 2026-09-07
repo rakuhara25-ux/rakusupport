@@ -126,6 +126,15 @@ export const initialTasks: TaskItem[] = [
     completed: false,
     dueTime: '23:00',
   },
+  {
+    id: 'tsk-7',
+    title: '来週の四半期ミーティング資料作成（明日以降の予定）',
+    category: 'Work',
+    priority: 'medium',
+    completed: false,
+    dueDate: '2099-12-31',
+    dueTime: '12/31 10:00',
+  },
 ];
 
 export const mockNewsList: NewsItem[] = [

@@ -120,6 +120,7 @@ export async function GET() {
           priority,
           completed,
           dueTime,
+          dueDate: item.due || undefined,
         };
       });
 
